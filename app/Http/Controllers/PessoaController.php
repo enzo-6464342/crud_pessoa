@@ -1,17 +1,11 @@
 <?php
- 
-// Localização do arquivo dentro do projeto
+
 namespace App\Http\Controllers;
- 
-// Importa o Model Pessoa
-// Será usado para acessar o banco de dados
+
 use App\Models\Pessoa;
- 
-// Importa o Request
-// Ele recebe os dados enviados pelo usuário
 use Illuminate\Http\Request;
- 
-// Cria o Controller da Pessoa
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+
 class PessoaController extends Controller
 {
     /*
@@ -20,43 +14,55 @@ class PessoaController extends Controller
      */
     public function index()
     {
-        // Busca todos os registros da tabela "pessoas" no banco
         $pessoas = Pessoa::all();
- 
-        // Retorna os dados encontrados em formato JSON para o Vue.js
+
         return response()->json($pessoas);
     }
- 
+
     /*
      * FUNÇÃO CADASTRAR
      * Recebe os dados enviados pelo Vue e salva no banco.
      */
     public function store(Request $request)
     {
-        // Cria um novo registro utilizando o nome recebido
         $pessoa = Pessoa::create([
-            'nome' => $request->nome // Valor enviado pelo formulário
+            'nome' => $request->nome
         ]);
- 
-        // Retorna a pessoa cadastrada para o Vue.js
+
         return response()->json($pessoa);
     }
- 
+
     /*
      * FUNÇÃO EXCLUIR
      * Remove uma pessoa pelo ID.
      */
     public function destroy($id)
     {
-        // Procura uma pessoa no banco utilizando o ID recebido
-        $pessoa = Pessoa::find($id);
- 
-        // Exclui o registro encontrado
-        $pessoa->delete();
- 
-        // Retorna uma mensagem informando sucesso
-        return response()->json([
-            'mensagem' => 'Pessoa excluída'
-        ]);
+        try {
+
+            // Procura a pessoa pelo ID
+            $pessoa = Pessoa::findOrFail($id);
+
+            // Exclui a pessoa
+            $pessoa->delete();
+
+            return response()->json([
+                'mensagem' => 'Pessoa excluída com sucesso!'
+            ], 200);
+
+        } catch (ModelNotFoundException $e) {
+
+            return response()->json([
+                'erro' => 'Pessoa não encontrada.'
+            ], 404);
+
+        } catch (\Exception $e) {
+
+            return response()->json([
+                'erro' => 'Erro ao excluir a pessoa.',
+                'detalhes' => $e->getMessage()
+            ], 500);
+
+        }
     }
 }
